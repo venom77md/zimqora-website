@@ -1,0 +1,5 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),B=require('./brief-core.js');
+test('bilingual brief keeps text intact and states local-only preparation',()=>{for(const lang of ['ar','en']){const text=B.build({name:' Example ',email:'demo@example.com',idea:' فحص ملف CSV '},lang);assert.ok(text.includes('فحص ملف CSV'));assert.ok(text.includes(lang==='ar'?'لم يتم إرسال':'not been sent'));}});
+test('blank and oversize ideas are refused',()=>{for(const idea of ['   ','x'.repeat(5001)])assert.throws(()=>B.build({idea},'ar'),/الفكرة/);});
+test('optional contact fields and email draft are encoded without injecting headers',()=>{const text=B.build({idea:'Example & details? نعم'},'en'),url=B.mailto(text,'en');assert.ok(url.startsWith('mailto:Zimqora.contact@gmail.com?subject='));assert.equal(new URL(url).searchParams.get('body'),text);});
+test('invalid provided email is rejected and contact is optional',()=>{assert.throws(()=>B.build({idea:'sample',email:'bad'},'ar'),/البريد/);assert.ok(B.build({idea:'sample'},'ar').includes('sample'));});
