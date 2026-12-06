@@ -22,10 +22,12 @@
     if (event.target.closest('a')) closeMenu();
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && menuButton.getAttribute('aria-expanded') === 'true') {
-      closeMenu();
-      menuButton.focus();
-    }
+    window.MasahaUI.handleMenuEscape(event,{
+      menuIsOpen:menuButton.getAttribute('aria-expanded')==='true',
+      modalIsOpen:Boolean(document.querySelector('dialog[open]')),
+      closeMenu,
+      focusMenuButton:()=>menuButton.focus()
+    });
   });
   window.matchMedia('(min-width: 801px)').addEventListener('change', event => {
     if (event.matches) closeMenu();

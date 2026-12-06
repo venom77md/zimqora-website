@@ -4,9 +4,9 @@ Three runnable, AI-assisted programming projects with synthetic demonstrations. 
 
 | Project | Problem and implementation | Local tests |
 |---|---|---|
-| [Masar](masar/) | CSV lead cleanup, review repair, manual follow-up dates/notes, due filter and complete backup/restore | 24 |
-| [Masaha](masaha/) | Fictional Arabic interiors site, gallery, local brief download and configurable studio contact | 8 |
-| [ZIMQORA development version](zimqora/) | Bilingual studio site, explicit demo URLs, locally prepared briefs and safe unavailable states | 11 |
+| [Masar](masar/) | Cancellable CSV preview, atomic field validation, review repair, manual follow-up dates/notes, due filter and complete backup/restore | 34 |
+| [Masaha](masaha/) | Fictional Arabic interiors site, gallery, local brief download and configurable studio contact | 12 |
+| [ZIMQORA development version](zimqora/) | Bilingual studio site, explicit demo URLs, locally prepared briefs and safe unavailable states | 14 |
 
 ## Run
 

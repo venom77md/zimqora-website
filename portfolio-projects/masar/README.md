@@ -15,7 +15,7 @@ Open http://127.0.0.1:8765. Use the same origin and browser to keep the same loc
 
 ## Features / الوظائف
 
-- CSV import or paste; accepted headers `name,email,interest`, optional `source,status,follow_up_date,note`.
+- CSV import or paste with a cancellable preview before adding anything; accepted headers `name,email,interest`, optional `source,status,follow_up_date,note`. Unknown columns are explicitly listed before confirmation.
 - Normalized email duplicate checks; invalid and duplicate rows stay in a review queue.
 - Repair a review record without overwriting an existing lead; ID and total record count are preserved.
 - Manual status; follow-up date and note; due/overdue filter excludes closed records.
@@ -27,13 +27,13 @@ Open http://127.0.0.1:8765. Use the same origin and browser to keep the same loc
 
 `core.js` contains pure transformation/validation functions and a guarded storage adapter. `app.js` binds the browser UI. `core.test.cjs` exercises imports, invariants, backup/recovery, stale snapshots, issue repair and follow-up metadata. No network service is called by tests or app.
 
-Old version-one backups are migrated by filling optional follow-up fields with empty strings. CSV dates use `YYYY-MM-DD`. An impossible date or oversized note is isolated as invalid on import; retain the original CSV as the source of truth.
+Old version-one backups are migrated by filling optional follow-up fields with empty strings. CSV dates use `YYYY-MM-DD`. Impossible dates, unknown statuses and oversized fields reject the entire batch before changes; invalid/duplicate email records enter the review queue. Empty delimiter-only records remain visible as invalid records. Review CSV preserves date and note. Keep the original CSV as the source of truth.
 
 ## Limits / الحدود
 
 هذه تجربة محلية ببيانات وهمية: لا تسجيل دخول أو تشفير للنسخ أو مزامنة فريق أو إشعارات أو إرسال رسائل أو CRM أو تأهيل AI. تاريخ المتابعة تذكير داخل القائمة فقط. localStorage ليس قاعدة بيانات بمعاملات ذرية متزامنة. التصحيح لا يحتفظ بتاريخ مراجعات القيم؛ نزّل نسخة قبل تغيير بيانات مهمة.
 
-Import: 1 MB / 2000 rows per batch; stored snapshots: 10000 accepted and 20000 review records. Notes: 2000 characters. Email syntax checking does not prove deliverability or ownership. Some invalid/oversized optional values are sanitized in the review view; keep original inputs.
+Import: 1 MB / 2000 rows per batch; stored snapshots: 10000 accepted and 20000 review records. Notes: 2000 characters. A changed local state invalidates a pending preview; inspect the file again before confirmation. Email syntax checking does not prove deliverability or ownership. Keep original inputs; a preview only shows up to ten grouped results.
 
 ## Provenance / الإسناد
 

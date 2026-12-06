@@ -8,7 +8,7 @@ Requires an existing Python installation for a local static server and Node.js f
 
 ```sh
 python -m http.server 4173 --bind 127.0.0.1
-node --test brief.test.cjs links.test.cjs demo-links.test.cjs
+node --test brief.test.cjs links.test.cjs demo-links.test.cjs contact.test.cjs
 ```
 
 Open `http://127.0.0.1:4173/`. Serve this directory rather than opening `index.html` as a file: the optional 3D viewer uses local modules and model assets. If WebGL is unavailable, the guide uses its image fallback. The site can use system-font fallbacks when external font services are unavailable.
@@ -36,6 +36,7 @@ No configuration discovers deployments or performs external requests. A configur
 ## Features and boundaries
 
 - Arabic/English content with RTL/LTR switching.
+- Existing blank-idea validation follows language changes, so a prior English/Arabic error does not stay in the wrong language and block the next native submission. Correcting the input clears that error.
 - Local planner and bounded CSV-cleanup offer, with no promise of sales or income.
 - One validated brief representation for copy, text download and an encoded email draft. A visitor reviews and sends any email themselves.
 - Demonstration cards clearly state synthetic data and fictional/generated imagery where applicable.

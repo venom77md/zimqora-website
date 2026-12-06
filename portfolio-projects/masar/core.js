@@ -20,12 +20,16 @@
     rows.forEach((row, index) => {
       const email = normalized(row.email), name = String(row.name ?? '').trim();
       const date=String(row.follow_up_date??'').trim(),note=String(row.note??'').trim();
-      const record = {name:name.slice(0,160),email:email.slice(0,250),interest:String(row.interest ?? '').trim().slice(0,300),source:String(row.source ?? 'استيراد CSV').trim().slice(0,80),follow_up_date:validDate(date)?date:'',note:note.slice(0,2000)};
-      const reason = !name || name.length>160 || email.length>250 || !validDate(date)||note.length>2000||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'invalid' : seen.has(email) ? 'duplicate' : null;
+      const interest=String(row.interest??'').trim(),source=String(row.source??'استيراد CSV').trim(),status=normalized(row.status??'')||'new';
+      if(name.length>160||email.length>250||interest.length>300||source.length>80||note.length>2000)throw new Error('السجل '+(index+2)+' يتجاوز حدود الحقول؛ لم تتم إضافة الملف.');
+      if(!validDate(date))throw new Error('تاريخ المتابعة غير صالح في السجل '+(index+2)+'؛ صحّح الملف أولًا.');
+      if(!statuses.includes(status))throw new Error('الحالة غير مدعومة في السجل '+(index+2)+'.');
+      const record = {name,email,interest,source,follow_up_date:date,note};
+      const reason = !name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'invalid' : seen.has(email) ? 'duplicate' : null;
       if (reason) {
         next.issues.push({...record,reason,row:index+2,id:crypto.randomUUID()}); summary[reason]++; return;
       }
-      seen.add(email); next.leads.push({...record,id:crypto.randomUUID(),status:statuses.includes(row.status)?row.status:'new'}); summary.accepted++;
+      seen.add(email); next.leads.push({...record,id:crypto.randomUUID(),status}); summary.accepted++;
     });
     return {state:next,summary};
   }
@@ -48,11 +52,11 @@
       if(afterQuote && ![',','\n','\r'].includes(c)) throw new Error('حرف غير متوقع بعد علامة اقتباس.');
       if(c==='"'){if(value)throw new Error('علامة اقتباس في موضع غير صحيح.');quoted=true;}
       else if(c===','){cells.push(value);value='';afterQuote=false;}
-      else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;cells.push(value);if(cells.some(x=>x!==''))records.push(cells);cells=[];value='';afterQuote=false;}
+      else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;cells.push(value);if(cells.length>1||afterQuote||cells.some(x=>x!==''))records.push(cells);cells=[];value='';afterQuote=false;}
       else value+=c;
     }
     if(quoted)throw new Error('فيه علامة اقتباس غير مقفولة في الملف.');
-    cells.push(value);if(cells.some(x=>x!==''))records.push(cells);
+    cells.push(value);if(cells.length>1||afterQuote||cells.some(x=>x!==''))records.push(cells);
     if(!records.length)throw new Error('الملف فارغ.');
     const headers=records.shift().map(normalized);
     if(!['name','email','interest'].every(x=>headers.includes(x)))throw new Error('الأعمدة المطلوبة: name,email,interest. والأعمدة الاختيارية: source,status.');
@@ -111,7 +115,7 @@
     const lead={...result.state.leads[0],id:issue.id,status:'new'};
     return restore(JSON.stringify({...state,leads:[...state.leads,lead],issues:state.issues.filter(x=>x.id!==id)}));
   }
-  function exportIssuesCSV(rows){const fields=['name','email','interest','source','reason','row'];return '\uFEFF'+[fields.join(','),...rows.map(x=>fields.map(k=>csvCell(x[k])).join(','))].join('\r\n');}
+  function exportIssuesCSV(rows){const fields=['name','email','interest','source','reason','row','follow_up_date','note'];return '\uFEFF'+[fields.join(','),...rows.map(x=>fields.map(k=>csvCell(x[k])).join(','))].join('\r\n');}
   function setFollowUp(state,id,date,note){
     if(!validDate(date))throw new Error('تاريخ المتابعة غير صالح.');
     if(typeof note!=='string'||note.length>2000)throw new Error('الملاحظة بحد أقصى 2000 حرف.');
@@ -119,6 +123,23 @@
     return {...state,leads:state.leads.map(x=>x.id===id?{...x,follow_up_date:date,note:note.trim()}:x)};
   }
   function dueLeads(state,today){if(!today||!validDate(today))throw new Error('Invalid reference date');return state.leads.filter(x=>x.status!=='closed'&&x.follow_up_date&&x.follow_up_date<=today);}
-  const api={statuses,empty,ingest,initial,setStatus,filter,parseCSV,exportCSV,restore,makeBackup,readBackup,createStore,resolveIssue,exportIssuesCSV,setFollowUp,dueLeads};
+  function stageImport(state,text){
+    if(typeof text!=='string'||new TextEncoder().encode(text).length>1024*1024)throw new Error('حجم البيانات أكبر من 1 ميجابايت.');
+    const rows=parseCSV(text);if(!rows.length)throw new Error('الملف عناوين فقط، بدون سجلات.');
+    const baseline=JSON.stringify(state),result=ingest(state,rows);
+    if(result.state.leads.length>10000||result.state.issues.length>20000)throw new Error('الاستيراد يتجاوز حدود التجربة؛ لم تتغير البيانات.');
+    restore(JSON.stringify(result.state));
+    const known=['name','email','interest','source','status','follow_up_date','note'];
+    const ignoredColumns=Object.keys(rows[0]).filter(x=>!known.includes(x));
+    const accepted=result.state.leads.slice(state.leads.length).map(x=>({...x,outcome:'accepted'}));
+    const issues=result.state.issues.slice(state.issues.length).map(x=>({...x,outcome:x.reason}));
+    return {baseline,state:result.state,summary:result.summary,totalRows:rows.length,ignoredColumns,preview:[...accepted,...issues].slice(0,10)};
+  }
+  function confirmImport(state,plan){
+    if(!plan||JSON.stringify(state)!==plan.baseline)throw new Error('البيانات اتغيرت بعد المعاينة؛ افحص الملف من جديد قبل التأكيد.');
+    return restore(JSON.stringify(plan.state));
+  }
+  function sourceCounts(state){const counts=new Map();state.leads.forEach(x=>counts.set(x.source,(counts.get(x.source)||0)+1));return [...counts];}
+  const api={statuses,empty,ingest,initial,setStatus,filter,parseCSV,exportCSV,restore,makeBackup,readBackup,createStore,resolveIssue,exportIssuesCSV,setFollowUp,dueLeads,stageImport,confirmImport,sourceCounts};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LeadFlow=api;
 })(globalThis);

@@ -11,13 +11,20 @@ function briefText(){
 function updateEmailDraft(){
   try{emailBrief.href=window.StudioBrief.mailto(briefText(),language);}catch{emailBrief.href='mailto:Zimqora.contact@gmail.com';}
 }
+function blankIdeaMessage(){return language==='ar'?'اكتب فكرة فعلية، وليس مسافات فقط.':'Describe your idea; spaces alone are not enough.';}
 function validateBrief(){
-  const idea=briefForm.elements.namedItem('idea');idea.setCustomValidity(idea.value.trim()?'':language==='ar'?'اكتب فكرة فعلية، وليس مسافات فقط.':'Describe your idea; spaces alone are not enough.');
+  const idea=briefForm.elements.namedItem('idea');idea.setCustomValidity(idea.value.trim()?'':blankIdeaMessage());
   if(!briefForm.reportValidity())return false;
   try{briefText();return true;}catch(error){document.getElementById('form-status').textContent=language==='ar'?error.message:'Check your project details and the email format.';return false;}
 }
 briefForm.addEventListener('input',()=>{briefForm.elements.namedItem('idea').setCustomValidity('');document.getElementById('form-status').textContent='';updateEmailDraft();});
-document.addEventListener('languagechange',updateEmailDraft);
+document.addEventListener('languagechange',()=>{
+  const idea=briefForm.elements.namedItem('idea');
+  // Native validation can stop the next submit event before validateBrief runs.
+  // Keep an existing custom error in the current language without invalidating a fresh form.
+  if(idea.validity.customError)idea.setCustomValidity(idea.value.trim()?'':blankIdeaMessage());
+  updateEmailDraft();
+});
 emailBrief.addEventListener('focus',updateEmailDraft);
 emailBrief.addEventListener('click',event=>{
   if(!validateBrief()){event.preventDefault();return}
