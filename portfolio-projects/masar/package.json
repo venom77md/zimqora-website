@@ -1,0 +1,1 @@
+{"name":"masar-lead-workspace","version":"0.2.0","private":true,"description":"AI-assisted local lead review and follow-up demo with synthetic data","engines":{"node":">=22"},"scripts":{"test":"node --test core.test.cjs","start":"python -m http.server 8765 --bind 127.0.0.1"}}

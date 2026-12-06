@@ -1,0 +1,25 @@
+name: Portfolio projects CI
+on:
+  pull_request:
+    paths: ['portfolio-projects/**', '.github/workflows/portfolio-projects-ci.yml']
+  push:
+    branches: ['portfolio/software-projects-2026-12-06']
+    paths: ['portfolio-projects/**', '.github/workflows/portfolio-projects-ci.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [masar, masaha, zimqora]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test *.test.cjs
+        working-directory: portfolio-projects/${{ matrix.project }}
